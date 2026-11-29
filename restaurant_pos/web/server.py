@@ -693,6 +693,20 @@ class POSWebHandler(BaseHTTPRequestHandler):
                 return self._send_json(201, {"order_id": oid, "order_number": onum, "table_number": table_num, "status": "pending"})
 
             # 3. Staff Tablet Order Submission
+            if method == "POST" and path == "/api/tables":
+                if not self._require_auth():
+                    return
+                raw_name = str(body.get("name", "")).strip()
+                if raw_name.startswith("តុ "):
+                    raw_name = raw_name[3:].strip()
+                if not raw_name:
+                    return self._send_json(400, {"error": "សូមបញ្ចូលលេខតុ (Table number is required)"})
+                existing = next((t for t in Table.get_all() if t.name.lower() == raw_name.lower()), None)
+                if existing:
+                    return self._send_json(200, {"id": existing.id, "name": existing.name, "existed": True})
+                tid = Table.create(raw_name)
+                return self._send_json(201, {"id": tid, "name": raw_name, "existed": False})
+
             if method == "POST" and path == "/api/orders":
                 user = self._require_auth()
                 if not user:

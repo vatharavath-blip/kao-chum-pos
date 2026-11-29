@@ -38,7 +38,10 @@
     <div class="staff-main">
       <!-- Left: Table Selection + Menu Grid -->
       <section class="menu-pane">
-        <div id="tablesStrip" class="tables-strip"></div>
+        <div class="tables-row">
+          <div id="tablesStrip" class="tables-strip"></div>
+          <button id="addTableBtn" class="add-table-btn" type="button">+ Add Table</button>
+        </div>
 
         <div class="search-row">
           <input id="searchInput" class="input" type="search" placeholder="ស្វែងរកម្ហូបអាហារ (Search food)..." />
@@ -121,6 +124,26 @@
       <button id="openMobileCartBtn" class="btn btn-primary" type="button">
         🛒 មើលកន្ត្រក &amp; បញ្ជូន
       </button>
+    </div>
+  </div>
+
+  <!-- Modal: Add Table -->
+  <div id="addTableModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head">
+        <h3>បន្ថែមតុថ្មី (Add Table)</h3>
+        <button id="closeAddTableModal" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <form id="addTableForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="newTableNumberInput">លេខតុ ឬឈ្មោះតុ (Table Number)</label>
+          <input id="newTableNumberInput" class="input" type="text" placeholder="ឧ. 2, 5, VIP 1..." autocomplete="off" required />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button id="cancelAddTableBtn" class="btn" type="button">បោះបង់</button>
+          <button class="btn btn-primary" type="submit">✅ បន្ថែម (Add)</button>
+        </div>
+      </form>
     </div>
   </div>
 

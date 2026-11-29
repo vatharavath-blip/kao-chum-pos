@@ -415,6 +415,42 @@
       document.getElementById('tableOrderModal').classList.add('hidden');
     });
 
+    const addTableModal = document.getElementById('addTableModal');
+    const newTableInput = document.getElementById('newTableNumberInput');
+    const closeAddTable = () => addTableModal.classList.add('hidden');
+    document.getElementById('addTableBtn').addEventListener('click', () => {
+      newTableInput.value = '';
+      addTableModal.classList.remove('hidden');
+      setTimeout(() => newTableInput.focus(), 50);
+    });
+    document.getElementById('closeAddTableModal').addEventListener('click', closeAddTable);
+    document.getElementById('cancelAddTableBtn').addEventListener('click', closeAddTable);
+    addTableModal.addEventListener('click', (e) => {
+      if (e.target === addTableModal) closeAddTable();
+    });
+    document.getElementById('addTableForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = newTableInput.value.trim();
+      if (!raw) return;
+      try {
+        const res = await api('/api/tables', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: raw })
+        });
+        const tablesRes = await api('/api/tables');
+        state.tables = tablesRes.tables || [];
+        state.selectedTableName = res.name;
+        renderTables();
+        renderCart();
+        await loadTablePendingOrder();
+        closeAddTable();
+        showToast(res.existed ? `បានជ្រើសរើសតុ ${res.name}` : `បានបន្ថែមតុ ${res.name}`);
+      } catch (err) {
+        showToast(err.message || 'Failed to add table', 'error');
+      }
+    });
+
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST' });
       window.location.href = '/';

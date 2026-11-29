@@ -296,12 +296,39 @@ button, input, select, textarea {
   min-height: 0;
   overflow: hidden;
 }
+.tables-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
 .tables-strip {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 4px;
+}
+.add-table-btn {
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.add-table-btn:hover {
+  background: var(--primary);
+  color: #fff;
 }
 .table-chip {
   position: relative;
