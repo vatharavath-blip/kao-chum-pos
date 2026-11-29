@@ -989,6 +989,24 @@ class POSWebHandler(BaseHTTPRequestHandler):
                 finally:
                     shutil.rmtree(tmp_dir, ignore_errors=True)
 
+            if method == "POST" and path == "/api/manager/db/reset":
+                if not self._require_auth(("admin",)):
+                    return
+                if body.get("confirm") != "RESET":
+                    return self._send_json(400, {"error": "Confirmation 'RESET' is required."})
+                db_mgr = DatabaseManager()
+                conn = db_mgr.get_connection()
+                try:
+                    conn.execute("PRAGMA foreign_keys = OFF;")
+                    for tbl in ("order_items", "orders", "foods", "categories", "tables", "inventory_items", "users", "settings"):
+                        conn.execute(f"DROP TABLE IF EXISTS {tbl};")
+                    conn.commit()
+                    conn.execute("PRAGMA foreign_keys = ON;")
+                finally:
+                    conn.close()
+                db_mgr.setup_database()
+                return self._send_json(200, {"ok": True, "message": "System has been reset to factory defaults."})
+
             self._send_json(404, {"error": "Endpoint not found"})
         except ValueError as e:
             self._send_json(400, {"error": str(e)})

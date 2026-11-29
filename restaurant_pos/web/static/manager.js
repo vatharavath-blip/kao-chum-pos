@@ -972,6 +972,50 @@
       };
       reader.readAsDataURL(file);
     });
+    document.getElementById('dbResetBtn').addEventListener('click', () => {
+      document.getElementById('formModalTitle').textContent = '⚠️ បញ្ជាក់ការលុបទិន្នន័យ (Confirm System Reset)';
+      document.getElementById('formModalBody').innerHTML = `
+        <div style="background:rgba(239,68,68,0.12); border:1px solid var(--danger); border-radius:10px; padding:12px; margin-bottom:14px; font-size:13px; line-height:1.6;">
+          <b style="color:var(--danger);">ការព្រមានចុងក្រោយ (FINAL WARNING):</b><br/>
+          ទិន្នន័យកុម្ម៉ង់ របាយការណ៍លក់ មុខម្ហូប តុ ស្តុក និងគណនីបន្ថែមទាំងអស់នឹងត្រូវលុបចោលជាអចិន្ត្រៃយ៍!<br/>
+          All orders, sales history, custom menu items, tables, inventory, and added accounts will be permanently erased.
+        </div>
+        <form id="resetConfirmForm">
+          <div class="form-group">
+            <label class="form-label" for="resetConfirmInput">វាយពាក្យ <b>RESET</b> ដើម្បីបញ្ជាក់ (Type RESET to confirm)</label>
+            <input id="resetConfirmInput" class="input" type="text" placeholder="RESET" autocomplete="off" required />
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button id="cancelResetBtn" class="btn" type="button">បោះបង់ (Cancel)</button>
+            <button class="btn btn-outline-danger" type="submit" style="background:var(--danger); color:#fff; border-color:var(--danger);">
+              🗑️ បញ្ជាក់ការលុប (Reset Now)
+            </button>
+          </div>
+        </form>
+      `;
+      document.getElementById('formModal').classList.remove('hidden');
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        document.getElementById('formModal').classList.add('hidden');
+      });
+      document.getElementById('resetConfirmForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = document.getElementById('resetConfirmInput').value.trim();
+        if (val !== 'RESET') {
+          showToast('សូមវាយពាក្យ RESET ឱ្យបានត្រឹមត្រូវ!', 'warning');
+          return;
+        }
+        try {
+          await api('/api/manager/db/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: 'RESET' }),
+          });
+          document.getElementById('formModal').classList.add('hidden');
+          showToast('✅ បានកំណត់ប្រព័ន្ធឡើងវិញទៅទិន្នន័យថ្មីរួចរាល់!');
+          init().catch(() => {});
+        } catch (err) { showToast(err.message, 'error'); }
+      });
+    });
     document.getElementById('closeFormModal').addEventListener('click', () => {
       document.getElementById('formModal').classList.add('hidden');
     });
