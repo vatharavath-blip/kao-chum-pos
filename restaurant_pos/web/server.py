@@ -1,5 +1,7 @@
 import base64
 import csv
+import hashlib
+import hmac
 import html
 import io
 import json
@@ -14,6 +16,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import urllib.parse
 from datetime import datetime
 from http import cookies
@@ -120,11 +123,36 @@ def get_lan_ips():
 
 
 _SESSIONS = {}
+_REVOKED_TOKENS = set()
 _SESSIONS_LOCK = threading.Lock()
 _SESSION_COOKIE = "pos_session"
+_REMEMBER_MAX_AGE = 30 * 24 * 60 * 60  # 30 days
 
 
-def _create_session(user):
+def _get_session_secret():
+    env_secret = os.environ.get("POS_SESSION_SECRET", "").strip()
+    if env_secret:
+        return env_secret.encode("utf-8")
+    try:
+        saved = Setting.get("web_session_secret", "").strip()
+        if saved:
+            return saved.encode("utf-8")
+    except Exception:
+        pass
+    return b"kao-chum-pos-device-session-v1"
+
+
+def _sign_remember_payload(payload_b64):
+    return hmac.new(_get_session_secret(), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def _create_session(user, remember=False):
+    if remember:
+        payload = json.dumps({"uid": user.id, "exp": int(time.time()) + _REMEMBER_MAX_AGE}, separators=(",", ":"))
+        payload_b64 = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+        sig = _sign_remember_payload(payload_b64)
+        return f"r1.{payload_b64}.{sig}"
+
     token = secrets.token_urlsafe(32)
     with _SESSIONS_LOCK:
         _SESSIONS[token] = {
@@ -139,12 +167,35 @@ def _create_session(user):
 def _get_session(token):
     if not token:
         return None
-    with _SESSIONS_LOCK:
-        data = _SESSIONS.get(token)
-    if not data:
-        return None
+    user_id = None
+    if token.startswith("r1."):
+        with _SESSIONS_LOCK:
+            if token in _REVOKED_TOKENS:
+                return None
+        parts = token.split(".", 2)
+        if len(parts) != 3:
+            return None
+        _, payload_b64, sig = parts
+        expected_sig = _sign_remember_payload(payload_b64)
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        try:
+            padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+            data = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+            if int(data.get("exp", 0)) <= int(time.time()):
+                return None
+            user_id = data.get("uid")
+        except Exception:
+            return None
+    else:
+        with _SESSIONS_LOCK:
+            data = _SESSIONS.get(token)
+        if not data:
+            return None
+        user_id = data["user_id"]
+
     # Re-verify user still exists and is active
-    user = User.get_by_id(data["user_id"])
+    user = User.get_by_id(user_id)
     if not user or user.status != "active":
         _delete_session(token)
         return None
@@ -160,6 +211,8 @@ def _delete_session(token):
     if token:
         with _SESSIONS_LOCK:
             _SESSIONS.pop(token, None)
+            if token.startswith("r1."):
+                _REVOKED_TOKENS.add(token)
 
 
 def _save_base64_image(data_url):
@@ -195,7 +248,7 @@ class POSWebHandler(BaseHTTPRequestHandler):
     def _is_https_request(self):
         return self.headers.get("X-Forwarded-Proto", "").lower() == "https"
 
-    def _send_json(self, status_code, payload, set_cookie=None, clear_cookie=False):
+    def _send_json(self, status_code, payload, set_cookie=None, cookie_max_age=None, clear_cookie=False):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -203,7 +256,11 @@ class POSWebHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         secure_attr = "; Secure" if self._is_https_request() else ""
         if set_cookie:
-            self.send_header("Set-Cookie", f"{_SESSION_COOKIE}={set_cookie}; Path=/; HttpOnly; SameSite=Lax{secure_attr}")
+            max_age_attr = f"; Max-Age={int(cookie_max_age)}" if cookie_max_age else ""
+            self.send_header(
+                "Set-Cookie",
+                f"{_SESSION_COOKIE}={set_cookie}; Path=/; HttpOnly{max_age_attr}; SameSite=Lax{secure_attr}",
+            )
         elif clear_cookie:
             self.send_header("Set-Cookie", f"{_SESSION_COOKIE}=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax{secure_attr}")
         self.end_headers()
@@ -597,10 +654,11 @@ class POSWebHandler(BaseHTTPRequestHandler):
             if method == "POST" and path == "/api/login":
                 username = str(body.get("username", "")).strip()
                 password = str(body.get("password", "")).strip()
+                remember = bool(body.get("remember", False))
                 user = User.verify_login(username, password)
                 if not user:
                     return self._send_json(401, {"error": "ឈ្មោះគណនី ឬលេខសម្ងាត់មិនត្រឹមត្រូវ!"})
-                token = _create_session(user)
+                token = _create_session(user, remember=remember)
                 redirect_url = "/manager" if user.role in ("admin", "manager") else "/staff"
                 return self._send_json(
                     200,
@@ -612,8 +670,10 @@ class POSWebHandler(BaseHTTPRequestHandler):
                             "role": user.role,
                         },
                         "redirect": redirect_url,
+                        "remember": remember,
                     },
                     set_cookie=token,
+                    cookie_max_age=_REMEMBER_MAX_AGE if remember else None,
                 )
 
             if method == "POST" and path == "/api/logout":

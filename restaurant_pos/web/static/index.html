@@ -55,6 +55,10 @@
             <label class="form-label" for="password">លេខកូដសម្ងាត់ (Password)</label>
             <input id="password" class="input" type="password" placeholder="បញ្ចូលលេខកូដសម្ងាត់..." autocomplete="current-password" required />
           </div>
+          <label style="display:flex; align-items:center; gap:8px; margin: 4px 0 16px; cursor:pointer; font-size:13px; color:var(--text-muted); user-select:none;">
+            <input id="rememberDevice" type="checkbox" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;" />
+            <span>រក្សាគណនីលើឧបករណ៍នេះ (Save account on device)</span>
+          </label>
           <button class="btn btn-primary" type="submit" style="width:100%; font-size:16px;">
             ចូលប្រើប្រាស់ (Sign In)
           </button>
@@ -81,6 +85,20 @@
 
       const params = new URLSearchParams(window.location.search);
       const nextUrl = params.get('next');
+
+      const rememberEl = document.getElementById('rememberDevice');
+      const usernameEl = document.getElementById('username');
+      if (localStorage.getItem('pos_remember_device') === '1') {
+        rememberEl.checked = true;
+        const savedUser = localStorage.getItem('pos_saved_username');
+        if (savedUser) usernameEl.value = savedUser;
+      }
+      rememberEl.addEventListener('change', () => {
+        if (!rememberEl.checked) {
+          localStorage.removeItem('pos_remember_device');
+          localStorage.removeItem('pos_saved_username');
+        }
+      });
 
       fetch('/api/store-info').then(r => r.json()).then(d => {
         if (d.restaurant_name) document.getElementById('storeName').textContent = d.restaurant_name;
@@ -111,17 +129,25 @@
         errBox.classList.add('hidden');
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
+        const remember = document.getElementById('rememberDevice').checked;
         try {
           const res = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password, remember })
           });
           const data = await res.json();
           if (!res.ok) {
             errBox.textContent = data.error || 'Login failed';
             errBox.classList.remove('hidden');
             return;
+          }
+          if (remember) {
+            localStorage.setItem('pos_remember_device', '1');
+            localStorage.setItem('pos_saved_username', username);
+          } else {
+            localStorage.removeItem('pos_remember_device');
+            localStorage.removeItem('pos_saved_username');
           }
           if (nextUrl) {
             window.location.href = (nextUrl === '/manager' && !['admin', 'manager'].includes(data.user.role)) ? '/staff' : nextUrl;
