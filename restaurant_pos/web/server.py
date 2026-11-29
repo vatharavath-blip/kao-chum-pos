@@ -948,8 +948,12 @@ class POSWebHandler(BaseHTTPRequestHandler):
                 return self._send_json(200, {"ok": True})
 
             if method == "POST" and path == "/api/manager/db/restore":
-                if not self._require_auth(("admin",)):
+                admin_user = self._require_auth(("admin",))
+                if not admin_user:
                     return
+                pwd = str(body.get("password", ""))
+                if not pwd or not User.verify_login(admin_user["username"], pwd):
+                    return self._send_json(403, {"error": "លេខសម្ងាត់ Admin មិនត្រឹមត្រូវ! (Invalid admin password)"})
                 b64_payload = str(body.get("data_base64", "")).strip()
                 if "," in b64_payload and b64_payload.startswith("data:"):
                     b64_payload = b64_payload.split(",", 1)[1]
@@ -990,8 +994,12 @@ class POSWebHandler(BaseHTTPRequestHandler):
                     shutil.rmtree(tmp_dir, ignore_errors=True)
 
             if method == "POST" and path == "/api/manager/db/reset":
-                if not self._require_auth(("admin",)):
+                admin_user = self._require_auth(("admin",))
+                if not admin_user:
                     return
+                pwd = str(body.get("password", ""))
+                if not pwd or not User.verify_login(admin_user["username"], pwd):
+                    return self._send_json(403, {"error": "លេខសម្ងាត់ Admin មិនត្រឹមត្រូវ! (Invalid admin password)"})
                 if body.get("confirm") != "RESET":
                     return self._send_json(400, {"error": "Confirmation 'RESET' is required."})
                 db_mgr = DatabaseManager()

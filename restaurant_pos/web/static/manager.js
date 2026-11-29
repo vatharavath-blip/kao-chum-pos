@@ -952,25 +952,53 @@
     document.getElementById('dbBackupBtn').addEventListener('click', () => {
       window.location.href = '/api/manager/db/backup';
     });
-    document.getElementById('dbRestoreBtn').addEventListener('click', async () => {
+    document.getElementById('dbRestoreBtn').addEventListener('click', () => {
       const inp = document.getElementById('dbRestoreFile');
       const file = inp.files[0];
       if (!file) { showToast('សូមជ្រើសរើស File (.db) ជាមុនសិន!', 'warning'); return; }
-      if (!confirm('ការស្តារទិន្នន័យនឹងជំនួសទិន្នន័យបច្ចុប្បន្នទាំងអស់! តើអ្នកពិតជាចង់បន្តមែនទេ?')) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          await api('/api/manager/db/restore', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data_base64: reader.result }),
-          });
-          inp.value = '';
-          showToast('✅ ស្តារទិន្នន័យ (.db) រួចរាល់!');
-          init().catch(() => {});
-        } catch (err) { showToast(err.message, 'error'); }
-      };
-      reader.readAsDataURL(file);
+      document.getElementById('formModalTitle').textContent = '⚠️ បញ្ជាក់ការស្តារទិន្នន័យ (Confirm Restore .db)';
+      document.getElementById('formModalBody').innerHTML = `
+        <div style="background:rgba(245,158,11,0.14); border:1px solid var(--warning); border-radius:10px; padding:12px; margin-bottom:14px; font-size:13px; line-height:1.6;">
+          <b style="color:var(--warning);">ការព្រមាន (WARNING):</b><br/>
+          ការស្តារទិន្នន័យពី File <code>${escapeHtml(file.name)}</code> នឹង <b>ជំនួសទិន្នន័យបច្ចុប្បន្នទាំងអស់</b> នៅក្នុងប្រព័ន្ធ!<br/>
+          Restoring this database will overwrite all current live restaurant data.
+        </div>
+        <form id="restoreConfirmForm">
+          <div class="form-group">
+            <label class="form-label" for="restorePasswordInput">លេខកូដសម្ងាត់ Admin (Admin Password)</label>
+            <input id="restorePasswordInput" class="input" type="password" placeholder="បញ្ចូលលេខសម្ងាត់ Admin..." autocomplete="current-password" required />
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button id="cancelRestoreBtn" class="btn" type="button">បោះបង់ (Cancel)</button>
+            <button class="btn btn-primary" type="submit">📤 បញ្ជាក់ការស្តារ (Restore Now)</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('formModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('restorePasswordInput').focus(), 50);
+      document.getElementById('cancelRestoreBtn').addEventListener('click', () => {
+        document.getElementById('formModal').classList.add('hidden');
+      });
+      document.getElementById('restoreConfirmForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const password = document.getElementById('restorePasswordInput').value;
+        if (!password) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            await api('/api/manager/db/restore', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data_base64: reader.result, password }),
+            });
+            inp.value = '';
+            document.getElementById('formModal').classList.add('hidden');
+            showToast('✅ ស្តារទិន្នន័យ (.db) រួចរាល់!');
+            init().catch(() => {});
+          } catch (err) { showToast(err.message, 'error'); }
+        };
+        reader.readAsDataURL(file);
+      });
     });
     document.getElementById('dbResetBtn').addEventListener('click', () => {
       document.getElementById('formModalTitle').textContent = '⚠️ បញ្ជាក់ការលុបទិន្នន័យ (Confirm System Reset)';
@@ -984,6 +1012,10 @@
           <div class="form-group">
             <label class="form-label" for="resetConfirmInput">វាយពាក្យ <b>RESET</b> ដើម្បីបញ្ជាក់ (Type RESET to confirm)</label>
             <input id="resetConfirmInput" class="input" type="text" placeholder="RESET" autocomplete="off" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="resetPasswordInput">លេខកូដសម្ងាត់ Admin (Admin Password)</label>
+            <input id="resetPasswordInput" class="input" type="password" placeholder="បញ្ចូលលេខសម្ងាត់ Admin..." autocomplete="current-password" required />
           </div>
           <div style="display:flex; gap:8px; justify-content:flex-end;">
             <button id="cancelResetBtn" class="btn" type="button">បោះបង់ (Cancel)</button>
@@ -1000,6 +1032,7 @@
       document.getElementById('resetConfirmForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const val = document.getElementById('resetConfirmInput').value.trim();
+        const password = document.getElementById('resetPasswordInput').value;
         if (val !== 'RESET') {
           showToast('សូមវាយពាក្យ RESET ឱ្យបានត្រឹមត្រូវ!', 'warning');
           return;
@@ -1008,7 +1041,7 @@
           await api('/api/manager/db/reset', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ confirm: 'RESET' }),
+            body: JSON.stringify({ confirm: 'RESET', password }),
           });
           document.getElementById('formModal').classList.add('hidden');
           showToast('✅ បានកំណត់ប្រព័ន្ធឡើងវិញទៅទិន្នន័យថ្មីរួចរាល់!');
