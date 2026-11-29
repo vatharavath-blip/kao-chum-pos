@@ -7,9 +7,30 @@
     foods: [],
     selectedTableName: null,
     selectedCategoryId: null,
-    cart: {}, // { foodId: { food, quantity } }
+    cartsByTable: {}, // { tableName: { foodId: { food, quantity } } }
+    notesByTable: {}, // { tableName: string }
     currentPendingOrder: null,
   };
+
+  function getActiveCart() {
+    const key = state.selectedTableName || '__default__';
+    if (!state.cartsByTable[key]) state.cartsByTable[key] = {};
+    return state.cartsByTable[key];
+  }
+
+  function clearActiveCart() {
+    const key = state.selectedTableName || '__default__';
+    state.cartsByTable[key] = {};
+    state.notesByTable[key] = '';
+    const noteEl = document.getElementById('orderNote');
+    if (noteEl) noteEl.value = '';
+  }
+
+  function syncNoteInputForTable() {
+    const key = state.selectedTableName || '__default__';
+    const noteEl = document.getElementById('orderNote');
+    if (noteEl) noteEl.value = state.notesByTable[key] || '';
+  }
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -149,10 +170,14 @@
       btn.type = 'button';
       btn.className = `table-chip ${t.name === state.selectedTableName ? 'active' : ''}`;
       const hasOpen = t.pending_count > 0;
-      btn.innerHTML = `${hasOpen ? '<span class="dot-open"></span>' : ''}<span>តុ ${escapeHtml(t.name)}</span>`;
+      const draftCount = Object.values(state.cartsByTable[t.name] || {}).reduce((s, it) => s + it.quantity, 0);
+      const draftBadge = draftCount > 0 ? ` <small style="opacity:0.85;">(${draftCount})</small>` : '';
+      btn.innerHTML = `${hasOpen ? '<span class="dot-open"></span>' : ''}<span>តុ ${escapeHtml(t.name)}${draftBadge}</span>`;
       btn.addEventListener('click', async () => {
         state.selectedTableName = t.name;
+        syncNoteInputForTable();
         renderTables();
+        renderFoods();
         renderCart();
         await loadTablePendingOrder();
       });
@@ -213,7 +238,7 @@
 
     list.forEach((f) => {
       const outOfStock = f.stock_quantity === 0;
-      const inCartQty = state.cart[f.id]?.quantity || 0;
+      const inCartQty = getActiveCart()[f.id]?.quantity || 0;
       const initials = f.name.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'BBQ';
 
       const card = document.createElement('div');
@@ -252,23 +277,26 @@
   }
 
   function addToCart(food) {
-    const existing = state.cart[food.id];
+    const cart = getActiveCart();
+    const existing = cart[food.id];
     const currentQty = existing ? existing.quantity : 0;
     if (food.stock_quantity !== -1 && currentQty + 1 > food.stock_quantity) {
       showToast(`ស្តុក '${food.name}' មានមិនគ្រប់គ្រាន់ទេ!`, 'error');
       return;
     }
-    state.cart[food.id] = { food, quantity: currentQty + 1 };
+    cart[food.id] = { food, quantity: currentQty + 1 };
+    renderTables();
     renderCart();
     renderFoods();
   }
 
   function updateQty(foodId, delta) {
-    const entry = state.cart[foodId];
+    const cart = getActiveCart();
+    const entry = cart[foodId];
     if (!entry) return;
     const nextQty = entry.quantity + delta;
     if (nextQty <= 0) {
-      delete state.cart[foodId];
+      delete cart[foodId];
     } else {
       if (entry.food.stock_quantity !== -1 && nextQty > entry.food.stock_quantity) {
         showToast(`ស្តុក '${entry.food.name}' មានមិនគ្រប់គ្រាន់ទេ!`, 'error');
@@ -276,13 +304,14 @@
       }
       entry.quantity = nextQty;
     }
+    renderTables();
     renderCart();
     renderFoods();
   }
 
   function renderCart() {
     const box = document.getElementById('cartItems');
-    const items = Object.values(state.cart);
+    const items = Object.values(getActiveCart());
     let subtotal = 0;
     let totalCount = 0;
 
@@ -327,7 +356,7 @@
   }
 
   async function submitOrder() {
-    const items = Object.values(state.cart);
+    const items = Object.values(getActiveCart());
     if (items.length === 0) {
       showToast('សូមជ្រើសរើសមុខម្ហូបជាមុនសិន!', 'warning');
       return;
@@ -353,8 +382,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      state.cart = {};
-      document.getElementById('orderNote').value = '';
+      clearActiveCart();
       document.getElementById('cartPane').classList.remove('mobile-open');
       showToast(`បានបញ្ជូនកុម្ម៉ង់ ${res.order.order_number} ទៅ Manager & ផ្ទះបាយជោគជ័យ!`);
       renderCart();
@@ -395,8 +423,13 @@
   function bindEvents() {
     document.getElementById('searchInput').addEventListener('input', renderFoods);
     document.getElementById('refreshBtn').addEventListener('click', refreshLiveStatus);
+    document.getElementById('orderNote').addEventListener('input', (e) => {
+      const key = state.selectedTableName || '__default__';
+      state.notesByTable[key] = e.target.value;
+    });
     document.getElementById('clearCartBtn').addEventListener('click', () => {
-      state.cart = {};
+      clearActiveCart();
+      renderTables();
       renderCart();
       renderFoods();
     });
@@ -441,7 +474,9 @@
         const tablesRes = await api('/api/tables');
         state.tables = tablesRes.tables || [];
         state.selectedTableName = res.name;
+        syncNoteInputForTable();
         renderTables();
+        renderFoods();
         renderCart();
         await loadTablePendingOrder();
         closeAddTable();
