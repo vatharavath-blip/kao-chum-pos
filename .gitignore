@@ -1,0 +1,30 @@
+# Python & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Desktop installers, bundled runtime & large binaries (excluded from Git/Render deploy)
+restaurant_pos/dist/
+restaurant_pos/build/
+restaurant_pos/Python/
+*.exe
+*.msi
+
+# Local certs, temporary test outputs & runtime SQLite WAL locks
+restaurant_pos/web/certs/
+restaurant_pos/uploads/
+restaurant_pos/receipts/*.pdf
+restaurant_pos/reports/*.pdf
+restaurant_pos/*.pdf
+restaurant_pos/*.wav
+restaurant_pos/database/*.db-wal
+restaurant_pos/database/*.db-shm
+restaurant_pos/data/
+
+# IDE & agent metadata
+.gemini/
+.vscode/
+.idea/

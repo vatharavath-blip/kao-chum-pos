@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF7A00" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.ico" />
+  <title>POS Web System - Login</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="login-page">
+    <section class="login-brand">
+      <img src="/icon.ico" alt="Logo" onerror="this.style.display='none'" />
+      <h1 id="storeName">ផ្ទះគោជុំ (Kao Chum BBQ)</h1>
+      <p>ប្រព័ន្ធគ្រប់គ្រងហាង និងកុម្ម៉ង់ម្ហូបលើ Tablet / Web<br/>Staff Tablet Ordering &amp; Manager System</p>
+    </section>
+
+    <section class="login-form-wrap">
+      <div class="login-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="margin:0;">ចូលប្រព័ន្ធ (Login)</h2>
+          <button id="themeBtn" class="btn btn-icon" type="button" title="Toggle Theme">🌙</button>
+        </div>
+
+        <div id="portalSection" class="hidden">
+          <p style="color: var(--text-muted); margin-bottom:12px;">
+            បានចូលជា៖ <b id="loggedUserLabel" style="color:var(--primary)"></b>
+          </p>
+          <div class="portal-links">
+            <a href="/staff" class="portal-card">
+              🍽️ បញ្ជាទិញ (Staff Tablet)
+              <small>សម្រាប់បុគ្គលិកជ្រើសរើសមុខម្ហូប</small>
+            </a>
+            <a id="managerPortalLink" href="/manager" class="portal-card">
+              📊 គ្រប់គ្រង (Manager Web)
+              <small>ទិន្នន័យកុម្ម៉ង់ គិតលុយ និងរបាយការណ៍</small>
+            </a>
+          </div>
+          <button id="logoutBtn" class="btn btn-outline-danger" style="width:100%; margin-top:16px;" type="button">
+            ចាកចេញ (Logout)
+          </button>
+        </div>
+
+        <form id="loginForm">
+          <div id="loginError" class="hidden" style="color: var(--danger); font-weight:700; margin-bottom:12px; font-size:13px;"></div>
+          <div class="form-group">
+            <label class="form-label" for="username">ឈ្មោះគណនី (Username)</label>
+            <input id="username" class="input" type="text" placeholder="បញ្ចូលឈ្មោះគណនី..." autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="password">លេខកូដសម្ងាត់ (Password)</label>
+            <input id="password" class="input" type="password" placeholder="បញ្ចូលលេខកូដសម្ងាត់..." autocomplete="current-password" required />
+          </div>
+          <button class="btn btn-primary" type="submit" style="width:100%; font-size:16px;">
+            ចូលប្រើប្រាស់ (Sign In)
+          </button>
+          <div style="margin-top:16px; text-align:center; font-size:12px; color:var(--text-muted);">
+            Staff Tablet Order: <b>/staff</b> &nbsp;|&nbsp; Manager System: <b>/manager</b>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('pos_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      const themeBtn = document.getElementById('themeBtn');
+      themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('pos_theme', next);
+        themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const nextUrl = params.get('next');
+
+      fetch('/api/store-info').then(r => r.json()).then(d => {
+        if (d.restaurant_name) document.getElementById('storeName').textContent = d.restaurant_name;
+      }).catch(() => {});
+
+      fetch('/api/me').then(r => r.ok ? r.json() : null).then(data => {
+        if (!data || !data.user) return;
+        const u = data.user;
+        if (nextUrl) {
+          if (nextUrl === '/manager' && !['admin', 'manager'].includes(u.role)) {
+            window.location.href = '/staff';
+          } else {
+            window.location.href = nextUrl;
+          }
+          return;
+        }
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('portalSection').classList.remove('hidden');
+        document.getElementById('loggedUserLabel').textContent = `${u.full_name} (${u.role})`;
+        if (!['admin', 'manager'].includes(u.role)) {
+          document.getElementById('managerPortalLink').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        errBox.classList.add('hidden');
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        try {
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            errBox.textContent = data.error || 'Login failed';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          if (nextUrl) {
+            window.location.href = (nextUrl === '/manager' && !['admin', 'manager'].includes(data.user.role)) ? '/staff' : nextUrl;
+          } else {
+            window.location.href = data.redirect || '/staff';
+          }
+        } catch (err) {
+          errBox.textContent = 'Connection error: ' + err.message;
+          errBox.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.reload();
+      });
+    })();
+  </script>
+</body>
+</html>

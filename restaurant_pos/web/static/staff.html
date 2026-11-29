@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF7A00" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.ico" />
+  <title>Staff Order Tablet - ផ្ទះគោជុំ POS</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <div class="staff-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="/icon.ico" alt="" style="width:28px; height:28px; border-radius:6px;" onerror="this.style.display='none'" />
+        <div>
+          <div id="storeTitle" class="brand-title">ផ្ទះគោជុំ (POS)</div>
+          <div id="staffBadge" style="font-size:11px; color:var(--text-muted);">Staff Ordering Tablet</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="viewTableOrderBtn" class="btn btn-sm hidden" type="button">
+          📋 តុមានកុម្ម៉ង់ស្រាប់
+        </button>
+        <a id="managerSwitchBtn" href="/manager" class="btn btn-sm hidden">📊 Manager Web</a>
+        <button id="themeBtn" class="btn btn-icon btn-sm" type="button" title="Toggle Theme">☀️</button>
+        <button id="logoutBtn" class="btn btn-sm btn-outline-danger" type="button">ចាកចេញ</button>
+      </div>
+    </header>
+
+    <!-- Main Split Layout -->
+    <div class="staff-main">
+      <!-- Left: Table Selection + Menu Grid -->
+      <section class="menu-pane">
+        <div id="tablesStrip" class="tables-strip"></div>
+
+        <div class="search-row">
+          <input id="searchInput" class="input" type="search" placeholder="ស្វែងរកម្ហូបអាហារ (Search food)..." />
+          <button id="refreshBtn" class="btn" type="button" title="Refresh Menu & Tables">🔄</button>
+        </div>
+
+        <div id="catsStrip" class="cats-strip"></div>
+
+        <div class="foods-grid-scroll">
+          <div id="foodsGrid" class="foods-grid"></div>
+        </div>
+      </section>
+
+      <!-- Right: Customer Order Cart -->
+      <aside id="cartPane" class="cart-pane">
+        <div class="cart-header">
+          <div>
+            <h3 style="font-size:17px;">បញ្ជីកុម្ម៉ង់ (Order Cart)</h3>
+            <div style="font-size:12px; color:var(--text-muted);">
+              តុ៖ <b id="selectedTableLabel" style="color:var(--primary);">--</b>
+            </div>
+          </div>
+          <button id="closeMobileCartBtn" class="btn btn-sm hidden" type="button">✕ បិទ</button>
+        </div>
+
+        <div id="openTableNotice" class="hidden" style="background:rgba(255,159,67,0.14); border:1px solid var(--warning); padding:8px 10px; border-radius:10px; font-size:12px;">
+          <div>តុនេះមានកុម្ម៉ង់កំពុងរង់ចាំស្រាប់ (<b id="openOrderNum"></b> — <b id="openOrderTotal"></b>)</div>
+          <label style="display:flex; align-items:center; gap:6px; margin-top:4px; cursor:pointer;">
+            <input id="appendOrderCheckbox" type="checkbox" checked />
+            <span>បន្ថែមមុខម្ហូបថ្មីចូលក្នុងកុម្ម៉ង់តុនេះ</span>
+          </label>
+        </div>
+
+        <div id="cartItems" class="cart-items">
+          <div style="text-align:center; color:var(--text-muted); margin-top:40px;">
+            សូមជ្រើសរើសមុខម្ហូបពីបញ្ជីខាងឆ្វេង
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="orderNote" style="font-size:12px;">ចំណាំសម្រាប់ផ្ទះបាយ (Note)</label>
+          <input id="orderNote" class="input" type="text" placeholder="ឧ. មិនហឹរ, ដាក់ទឹកជ្រលក់បន្ថែម..." />
+        </div>
+
+        <div class="cart-summary">
+          <div class="sum-row">
+            <span style="color:var(--text-muted);">សរុប (Subtotal):</span>
+            <b id="subtotalLbl">0៛</b>
+          </div>
+          <div class="sum-row">
+            <span id="taxTitleLbl" style="color:var(--text-muted);">អាករ (VAT):</span>
+            <b id="taxLbl">0៛</b>
+          </div>
+          <div class="sum-row sum-grand">
+            <span>សរុបរួម (Total):</span>
+            <span id="grandTotalLbl" class="val">0៛</span>
+          </div>
+          <div class="sum-row" style="font-size:12px; color:var(--text-muted);">
+            <span>សមមូល USD:</span>
+            <span id="usdTotalLbl">$0.00</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px; margin-top:4px;">
+            <button id="clearCartBtn" class="btn btn-outline-danger" type="button">លុបចោល</button>
+            <button id="submitOrderBtn" class="btn btn-primary" type="button" style="font-size:15px;">
+              ✅ បញ្ជូនកុម្ម៉ង់
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mobile/Portrait Tablet Bottom Cart Trigger -->
+    <div class="mobile-cart-bar">
+      <div>
+        <div style="font-size:12px; color:var(--text-muted);">
+          តុ <b id="mobileTableName">--</b> • <span id="mobileItemCount">0</span> មុខ
+        </div>
+        <div id="mobileTotalVal" style="font-size:17px; font-weight:800; color:var(--primary);">0៛</div>
+      </div>
+      <button id="openMobileCartBtn" class="btn btn-primary" type="button">
+        🛒 មើលកន្ត្រក &amp; បញ្ជូន
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Existing Table Pending Order Details -->
+  <div id="tableOrderModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>កុម្ម៉ង់បច្ចុប្បន្នរបស់តុ <span id="modalTableTitle"></span></h3>
+        <button id="closeTableOrderModal" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <div id="modalOrderBody" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <script src="/static/staff.js"></script>
+</body>
+</html>

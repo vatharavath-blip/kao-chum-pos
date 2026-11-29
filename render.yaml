@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kao-chum-pos
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements-web.txt
+    startCommand: python restaurant_pos/run_web_server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+    # Note: Render Free plan resets local files on redeploy/restart.
+    # For automatic persistent SQLite storage on Render Starter+ plans, uncomment:
+    # disk:
+    #   name: pos-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # And add envVar POS_DB_DIR=/var/data

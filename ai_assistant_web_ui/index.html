@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ra AI Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="ai-avatar-sidebar">
+                    <span class="avatar-icon">◉</span>
+                    <div class="online-dot"></div>
+                </div>
+                <h2 class="sidebar-text">Ra AI</h2>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="sidebar-text">Home</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-regular fa-comment-dots"></i>
+                    <span class="sidebar-text">Chats</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span class="sidebar-text">History</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-utensils"></i>
+                    <span class="sidebar-text">Menu</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-box"></i>
+                    <span class="sidebar-text">Orders</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-star"></i>
+                    <span class="sidebar-text">Favorites</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="sidebar-text">Settings</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Navigation -->
+            <header class="top-nav glass">
+                <div class="nav-left">
+                    <h1>🤖 Ra AI Assistant</h1>
+                    <span class="gpt-badge">Powered by GPT</span>
+                    <span class="status-badge" id="aiStatusBadge"><span class="dot"></span> Online</span>
+                    <span class="latency">Latency 22ms</span>
+                </div>
+                <div class="nav-right">
+                    <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+                    <button class="icon-btn" title="Settings"><i class="fa-solid fa-gear"></i></button>
+                    <button class="icon-btn profile-btn" title="Profile"><i class="fa-solid fa-user"></i></button>
+                </div>
+            </header>
+
+            <!-- Voice Control Bar (Floating) -->
+            <div class="voice-control-bar" id="voiceControlBar" style="display: none;">
+                <div class="voice-status">
+                    <span class="pulse-dot"></span>
+                    <span>Ra AI is speaking...</span>
+                </div>
+                <div class="voice-actions">
+                    <button class="voice-btn-ctrl" id="vcPause"><i class="fa-solid fa-pause"></i> Pause</button>
+                    <button class="voice-btn-ctrl" id="vcResume" style="display:none;"><i class="fa-solid fa-play"></i> Resume</button>
+                    <button class="voice-btn-ctrl red" id="vcStop"><i class="fa-solid fa-stop"></i> Stop</button>
+                </div>
+                <div class="voice-settings">
+                    <button class="icon-btn"><i class="fa-solid fa-volume-high"></i></button>
+                    <select class="speed-select">
+                        <option>1.0x</option>
+                        <option>1.25x</option>
+                        <option>1.5x</option>
+                        <option>2.0x</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Chat Area -->
+            <div class="chat-area" id="chatArea">
+                <!-- Empty Screen -->
+                <div class="empty-screen" id="emptyScreen">
+                    <div class="ai-illustration">
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring delay"></div>
+                        <div class="large-avatar">🤖</div>
+                    </div>
+                    <h1>Hello, Edson 👋</h1>
+                    <p class="subtitle">What can I help you with today?</p>
+                    
+                    <div class="suggested-actions-grid">
+                        <button class="action-card-lg">
+                            <div class="card-icon">🍜</div>
+                            <div class="card-content">
+                                <h3>Today's Menu</h3>
+                                <p>See today's food</p>
+                            </div>
+                        </button>
+                        <button class="action-card-lg">
+                            <div class="card-icon">📦</div>
+                            <div class="card-content">
+                                <h3>Track Order</h3>
+                                <p>Real-time updates</p>
+                            </div>
+                        </button>
+                        <button class="action-card-lg">
+                            <div class="card-icon">🎤</div>
+                            <div class="card-content">
+                                <h3>Voice Chat</h3>
+                                <p>Talk naturally</p>
+                            </div>
+                        </button>
+                        <button class="action-card-lg">
+                            <div class="card-icon">💬</div>
+                            <div class="card-content">
+                                <h3>Need Help?</h3>
+                                <p>Contact staff</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Messages Container -->
+                <div class="messages-container" id="messagesContainer" style="display: none;">
+                    <!-- Messages will be injected here via JS -->
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-container">
+                <div class="input-stack" style="width: 100%; max-width: 800px; display: flex; flex-direction: column; align-items: center;">
+                    
+                    <!-- Interrupt Banner -->
+                    <div class="interrupt-banner" id="interruptBanner" style="display: none;">
+                        <span>AI is responding...</span>
+                        <button class="stop-ask-btn" id="stopAskBtn"><i class="fa-solid fa-stop"></i> Stop & Ask New Question</button>
+                    </div>
+
+                    <div class="floating-input-wrapper" id="inputWrapper">
+                        <div id="inputLeftActions" style="display: flex;">
+                            <button class="input-action-btn"><i class="fa-regular fa-face-smile"></i></button>
+                            <button class="input-action-btn"><i class="fa-solid fa-paperclip"></i></button>
+                        </div>
+                        
+                        <textarea id="userInput" placeholder="Ask Ra AI anything..." rows="1"></textarea>
+                        
+                        <div id="listeningOverlay" style="display: none;">
+                            <div class="waveform">
+                                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                            </div>
+                            <span class="timer" id="recordTimer">00:00</span>
+                        </div>
+                        
+                        <div class="input-right-actions" id="inputRightActions">
+                            <!-- IDLE -->
+                            <button class="voice-btn-labeled" id="voiceBtn">
+                                <i class="fa-solid fa-microphone"></i>
+                            </button>
+                            <button class="send-btn" id="sendBtn"><i class="fa-solid fa-paper-plane"></i></button>
+                            
+                            <!-- LISTENING -->
+                            <button class="stop-recording-btn" id="stopRecordingBtn" style="display: none;">
+                                <i class="fa-solid fa-stop"></i> Stop
+                            </button>
+                            
+                            <!-- TYPING -->
+                            <button class="stop-gen-btn" id="stopGenBtn" style="display: none;">
+                                <i class="fa-solid fa-stop"></i> Stop
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
